@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal Lens AR — Hand Tracking Dimensional Rift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%200%22%20100%22%20100%22><text y=%22.9em%22 font-size=%2290%22>🔮</text></svg>">
+</head>
+<body class="cyber-theme">
+  <!-- Audio Context Activator Banner -->
+  <div id="audio-activator" class="audio-activator" onclick="initAudioEngine()">
+    <span>🔊 Klik di mana saja untuk mengaktifkan Efek Suara Sci-Fi (Web Audio FX)</span>
+  </div>
+
+  <div class="app-container">
+    <!-- TOP NAVIGATION BAR -->
+    <header class="cyber-header">
+      <div class="brand-group">
+        <div class="logo-orb">
+          <div class="orb-inner"></div>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">PORTAL<span>LENS</span>.AR</h1>
+          <span class="brand-subtitle">PYTHON MEDIAPIPE & OPENCV WEB INTERFACE</span>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <div class="status-pill live-pill">
+          <span class="blink-dot"></span> LIVE ENGINE
+        </div>
+        <div id="active-lens-badge" class="status-pill lens-pill">
+          LENS: <span id="header-lens-name">THERMAL</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-guide" class="btn-cyber" title="Panduan Gestur" onclick="openModal('guide-modal')">
+          <span class="icon">📖</span> GESTUR
+        </button>
+        <button id="btn-settings" class="btn-cyber" title="Pengaturan Lens" onclick="toggleSidebar()">
+          <span class="icon">⚙️</span> SETTING
+        </button>
+        <button id="btn-fullscreen" class="btn-cyber" title="Layar Penuh" onclick="toggleFullscreen()">
+          <span class="icon">⛶</span> FULLSCREEN
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-layout">
+      <!-- VIDEO VIEWPORT AREA -->
+      <section class="viewport-wrapper">
+        <div class="viewport-card" id="viewport-card">
+          <!-- Cyber HUD Overlay Elements -->
+          <div class="hud-corners top-left"></div>
+          <div class="hud-corners top-right"></div>
+          <div class="hud-corners bottom-left"></div>
+          <div class="hud-corners bottom-right"></div>
+
+          <!-- Video Stream Canvas -->
+          <div class="video-container" id="video-container">
+            <img id="stream-view" src="/video_feed" alt="Live Hand Tracking Video Stream" />
+            
+            <!-- Snapshot Flash Animation -->
+            <div id="camera-flash" class="camera-flash"></div>
+          </div>
+
+          <!-- Live Sci-Fi HUD Stats (Top Left) -->
+          <div class="hud-stats-overlay">
+            <div class="stat-item">
+              <span class="stat-label">FPS:</span>
+              <span id="stat-fps" class="stat-value neon-cyan">30.0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">HANDS:</span>
+              <span id="stat-hands" class="stat-value neon-green">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">STATUS:</span>
+              <span id="stat-portal-status" class="stat-value neon-amber">SCANNING</span>
+            </div>
+          </div>
+
+          <!-- Active Gesture Pill (Top Right) -->
+          <div class="hud-gesture-overlay">
+            <div id="gesture-badge" class="gesture-badge idle">
+              <span id="gesture-icon" class="gesture-emoji">🖐️</span>
+              <span id="gesture-text" class="gesture-label">Mencari Tangan...</span>
+            </div>
+            <div id="slingshot-meter" class="slingshot-meter hidden">
+              <div class="meter-label">KETAPEL POWER</div>
+              <div class="meter-bar-track">
+                <div id="slingshot-fill" class="meter-bar-fill" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Interactive Control Toolbar -->
+          <div class="floating-toolbar">
+            <button id="btn-snapshot" class="btn-float primary" onclick="takeSnapshot()" title="Ambil Foto (Shortcut: S)">
+              <span class="icon">📸</span> <span>SNAPSHOT</span>
+            </button>
+            <button id="btn-mirror" class="btn-float" onclick="toggleMirror()" title="Flip Mirror (Shortcut: M)">
+              <span class="icon">🪞</span> <span>MIRROR</span>
+            </button>
+            <button id="btn-audio-toggle" class="btn-float" onclick="toggleAudio()" title="Toggle Sound FX">
+              <span id="audio-icon" class="icon">🔊</span> <span>SOUND ON</span>
+            </button>
+            <button id="btn-hud-toggle" class="btn-float" onclick="toggleHud()" title="Toggle HUD Display (Shortcut: H)">
+              <span class="icon">👁️</span> <span>HUD</span>
+            </button>
+          </div>
+
+          <!-- Dynamic Audio Visualizer Bar -->
+          <div class="audio-visualizer-bar" id="audio-visualizer">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR (SETTINGS & CONTROLS) -->
+      <aside class="sidebar-drawer" id="sidebar-drawer">
+        <div class="sidebar-header">
+          <h3>PENGATURAN PORTAL</h3>
+          <button class="btn-close" onclick="toggleSidebar()">✕</button>
+        </div>
+
+        <div class="sidebar-content">
+          <!-- AURA GLOW COLOR -->
+          <div class="setting-group">
+            <label class="setting-label">WARNA NEON AURA</label>
+            <div class="color-presets">
+              <button class="color-swatch active" style="--c: #32ff32;" onclick="setGlowColor('#32ff32')"></button>
+              <button class="color-swatch" style="--c: #00f0ff;" onclick="setGlowColor('#00f0ff')"></button>
+              <button class="color-swatch" style="--c: #ff007f;" onclick="setGlowColor('#ff007f')"></button>
+              <button class="color-swatch" style="--c: #ffd700;" onclick="setGlowColor('#ffd700')"></button>
+              <button class="color-swatch" style="--c: #a855f7;" onclick="setGlowColor('#a855f7')"></button>
+              <button class="color-swatch" style="--c: #ff4500;" onclick="setGlowColor('#ff4500')"></button>
+            </div>
+            <div class="custom-color-row">
+              <span>Custom Hex:</span>
+              <input type="color" id="custom-color-picker" value="#32ff32" onchange="setGlowColor(this.value)">
+            </div>
+          </div>
+
+          <!-- BORDER THICKNESS -->
+          <div class="setting-group">
+            <div class="setting-row-flex">
+              <label class="setting-label">KETEBALAN GARIS NEON</label>
+              <span id="thickness-val" class="setting-value">4px</span>
+            </div>
+            <input type="range" id="slider-thickness" min="1" max="10" value="4" oninput="updateThickness(this.value)">
+          </div>
+
+          <!-- CAMERA SELECTOR -->
+          <div class="setting-group">
+            <label class="setting-label">SUMBER KAMERA</label>
+            <select id="camera-select" class="cyber-select" onchange="changeCamera(this.value)">
+              <option value="0">Camera 0 (Default Webcam)</option>
+              <option value="1">Camera 1</option>
+              <option value="2">Camera 2</option>
+            </select>
+          </div>
+
+          <!-- TOGGLE SWITCHES -->
+          <div class="setting-group">
+            <label class="setting-label">OPSI TAMPILAN</label>
+            <label class="cyber-checkbox">
+              <input type="checkbox" id="chk-landmarks" checked onchange="toggleLandmarks(this.checked)">
+              <span class="checkmark"></span>
+              <span>Tampilkan Skeleton Hand Tracking</span>
+            </label>
+            <label class="cyber-checkbox">
+              <input type="checkbox" id="chk-hud" checked onchange="toggleHud(this.checked)">
+              <span class="checkmark"></span>
+              <span>Tampilkan Text HUD Overlay</span>
+            </label>
+          </div>
+
+          <!-- KEYBOARD SHORTCUTS REFERENCE -->
+          <div class="setting-group shortcuts-box">
+            <label class="setting-label">SHORTCUT KEYBOARD</label>
+            <ul class="shortcut-list">
+              <li><kbd>1</kbd> - <kbd>0</kbd> <span>Ganti Filter Lens</span></li>
+              <li><kbd>S</kbd> <span>Snapshot Foto</span></li>
+              <li><kbd>M</kbd> <span>Mirror Flip</span></li>
+              <li><kbd>H</kbd> <span>Toggle HUD</span></li>
+              <li><kbd>F</kbd> <span>Fullscreen</span></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM LENS SELECTOR DOCK -->
+    <footer class="bottom-dock">
+      <div class="dock-header">
+        <span class="dock-title">PILIH DIMENSIONAL PORTAL LENS</span>
+        <span class="dock-hint">Tekan angka 1-0 di keyboard untuk ganti instan</span>
+      </div>
+
+      <div class="lens-scroll-container">
+        <!-- LENS 1: THERMAL -->
+        <button class="lens-card active" data-lens="thermal" onclick="selectLens('thermal')">
+          <div class="lens-preview thermal-grad">
+            <span class="lens-key">[ 1 ]</span>
+            <span class="lens-icon">🔥</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">THERMAL</span>
+            <span class="lens-desc">Heat Map Vision</span>
+          </div>
+        </button>
+
+        <!-- LENS 2: MATRIX -->
+        <button class="lens-card" data-lens="matrix" onclick="selectLens('matrix')">
+          <div class="lens-preview matrix-grad">
+            <span class="lens-key">[ 2 ]</span>
+            <span class="lens-icon">🌐</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">MATRIX</span>
+            <span class="lens-desc">Cyber Digital Rain</span>
+          </div>
+        </button>
+
+        <!-- LENS 3: X-RAY -->
+        <button class="lens-card" data-lens="xray" onclick="selectLens('xray')">
+          <div class="lens-preview xray-grad">
+            <span class="lens-key">[ 3 ]</span>
+            <span class="lens-icon">🧪</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">X-RAY</span>
+            <span class="lens-desc">Bio-Scan Negative</span>
+          </div>
+        </button>
+
+        <!-- LENS 4: COSMIC -->
+        <button class="lens-card" data-lens="cosmic" onclick="selectLens('cosmic')">
+          <div class="lens-preview cosmic-grad">
+            <span class="lens-key">[ 4 ]</span>
+            <span class="lens-icon">🌌</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">COSMIC</span>
+            <span class="lens-desc">Nebula Warp Vortex</span>
+          </div>
+        </button>
+
+        <!-- LENS 5: NEON WIRE -->
+        <button class="lens-card" data-lens="neon" onclick="selectLens('neon')">
+          <div class="lens-preview neon-grad">
+            <span class="lens-key">[ 5 ]</span>
+            <span class="lens-icon">⚡</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">NEON WIRE</span>
+            <span class="lens-desc">Holo Edge Bloom</span>
+          </div>
+        </button>
+
+        <!-- LENS 6: PIXELATE -->
+        <button class="lens-card" data-lens="pixelate" onclick="selectLens('pixelate')">
+          <div class="lens-preview pixel-grad">
+            <span class="lens-key">[ 6 ]</span>
+            <span class="lens-icon">👾</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">8-BIT PIXEL</span>
+            <span class="lens-desc">Retro Arcade Portal</span>
+          </div>
+        </button>
+
+        <!-- LENS 7: NIGHT VISION -->
+        <button class="lens-card" data-lens="night_vision" onclick="selectLens('night_vision')">
+          <div class="lens-preview nv-grad">
+            <span class="lens-key">[ 7 ]</span>
+            <span class="lens-icon">🌑</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">NIGHT VISION</span>
+            <span class="lens-desc">Phosphor NVG Grain</span>
+          </div>
+        </button>
+
+        <!-- LENS 8: VAPORWAVE -->
+        <button class="lens-card" data-lens="vaporwave" onclick="selectLens('vaporwave')">
+          <div class="lens-preview vapor-grad">
+            <span class="lens-key">[ 8 ]</span>
+            <span class="lens-icon">🌈</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">VAPORWAVE</span>
+            <span class="lens-desc">Synthwave Magenta</span>
+          </div>
+        </button>
+
+        <!-- LENS 9: SOLAR FIRE -->
+        <button class="lens-card" data-lens="fire" onclick="selectLens('fire')">
+          <div class="lens-preview fire-grad">
+            <span class="lens-key">[ 9 ]</span>
+            <span class="lens-icon">🌋</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">SOLAR FIRE</span>
+            <span class="lens-desc">Combustion Inferno</span>
+          </div>
+        </button>
+
+        <!-- LENS 10: ANIME INK -->
+        <button class="lens-card" data-lens="anime" onclick="selectLens('anime')">
+          <div class="lens-preview anime-grad">
+            <span class="lens-key">[ 0 ]</span>
+            <span class="lens-icon">🎨</span>
+          </div>
+          <div class="lens-info">
+            <span class="lens-name">ANIME INK</span>
+            <span class="lens-desc">Manga Comic Line</span>
+          </div>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- GESTURE GUIDE MODAL -->
+  <div id="guide-modal" class="cyber-modal">
+    <div class="modal-backdrop" onclick="closeModal('guide-modal')"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🔮 PANDUAN GESTUR TANGAN</h2>
+        <button class="btn-close" onclick="closeModal('guide-modal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="gesture-grid">
+          <!-- CARD 1 -->
+          <div class="gesture-card highlight">
+            <div class="gesture-img-box">
+              <span class="gesture-art">👐</span>
+            </div>
+            <h3>1. Portal Frame (2 Tangan)</h3>
+            <p>Buka jempol & telunjuk di kedua tangan untuk membentuk jendela portal 4 sudut. Area di dalam bingkai akan berganti ke dimensi filter aktif!</p>
+          </div>
+
+          <!-- CARD 2 -->
+          <div class="gesture-card highlight">
+            <div class="gesture-img-box">
+              <span class="gesture-art">✌️ + 👌</span>
+            </div>
+            <h3>2. Ketapel / Slingshot</h3>
+            <p><strong>Tangan Kiri:</strong> Simbol Peace (✌️) sebagai tiang cagak.<br>
+            <strong>Tangan Kanan:</strong> Cubit (👌) lalu tarik mundur. Lepaskan cubitan untuk <strong>menembak peluru energi meledak!</strong></p>
+          </div>
+
+          <!-- CARD 3 -->
+          <div class="gesture-card">
+            <div class="gesture-img-box">
+              <span class="gesture-art">🔫</span>
+            </div>
+            <h3>3. Finger Gun (Pistol Jari)</h3>
+            <p>Bentuk pistol dengan 1 tangan (Telunjuk lurus ke depan, Jempol ke atas). Bidik layar untuk <strong>menembakkan laser beruntun (Pew-Pew)!</strong></p>
+          </div>
+
+          <!-- CARD 4 -->
+          <div class="gesture-card">
+            <div class="gesture-img-box">
+              <span class="gesture-art">🧙‍♂️</span>
+            </div>
+            <h3>4. Doctor Strange Mandala</h3>
+            <p>Buka seluruh telapak tangan menghadap kamera untuk memunculkan <strong>Perisai Sihir Geometris (Eldritch Shield)</strong> berputar dengan rune emas menyala.</p>
+          </div>
+
+          <!-- CARD 5 -->
+          <div class="gesture-card">
+            <div class="gesture-img-box">
+              <span class="gesture-art">💥</span>
+            </div>
+            <h3>5. Kamehameha / Plasma Blast</h3>
+            <p>Dekatkan kedua pergelangan tangan (posisi telapak mengatup / mangkuk). Kumpulkan daya bola plasma listrik raksasa!</p>
+          </div>
+
+          <!-- CARD 6 -->
+          <div class="gesture-card">
+            <div class="gesture-img-box">
+              <span class="gesture-art">🤘</span>
+            </div>
+            <h3>6. Spider-Man Web Shooter</h3>
+            <p>Buat pose Rock-On / Spider-Man (Telunjuk & Kelingking tegak, jari tengah & manis terlipat) untuk <strong>menembakkan jaring laba-laba neon</strong> dari pergelangan tangan!</p>
+          </div>
+
+          <!-- CARD 7 -->
+          <div class="gesture-card">
+            <div class="gesture-img-box">
+              <span class="gesture-art">🫰</span>
+            </div>
+            <h3>7. Finger Heart (Love Portal)</h3>
+            <p>Silangkan ujung jempol dan telunjuk membentuk Finger Heart Korea untuk memancarkan <strong>partikel hati neon pink melayang</strong> di udara!</p>
+          </div>
+
+          <!-- CARD 8 -->
+          <div class="gesture-card">
+            <div class="gesture-img-box">
+              <span class="gesture-art">🤏</span>
+            </div>
+            <h3>8. Pinch Lens (1 Tangan)</h3>
+            <p>Cubit jempol dan telunjuk 1 tangan untuk membuat lensa portal bulat portabel yang mengikuti gerakan jari.</p>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cyber primary" onclick="closeModal('guide-modal')">SIAP, SAYA MENGERTI! 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
